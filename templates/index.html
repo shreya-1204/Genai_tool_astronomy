@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generative AI Astronomy Sky Simulation</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1 class="title">Generative AI Astronomy Sky Simulation</h1>
+            <p class="subtitle">Explore the cosmos with AI-powered sky descriptions</p>
+        </header>
+
+        <main class="main-content">
+            <div class="input-section">
+                <div class="input-container">
+                    <label for="promptInput" class="input-label">Enter your astronomy prompt:</label>
+                    <textarea 
+                        id="promptInput" 
+                        class="prompt-input" 
+                        placeholder="e.g., Show me a starry night with Mars visible, or Describe the winter sky with Orion constellation"
+                        rows="3"
+                    ></textarea>
+                    
+                    <div class="options-container">
+                        <label class="checkbox-container">
+                            <input type="checkbox" id="generateImageCheck" class="image-checkbox">
+                            <span class="checkmark"></span>
+                            <span class="checkbox-label">Also generate image description for AI art tools</span>
+                        </label>
+                    </div>
+                    
+                    <button id="generateBtn" class="generate-btn">
+                        <span class="btn-text">Generate Sky</span>
+                        <span class="btn-loading" style="display: none;">Generating...</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="output-section">
+                <div class="output-container" id="outputContainer">
+                    <div class="welcome-message">
+                        <h3>🌌 Welcome to AI Sky Simulation</h3>
+                        <p>Enter a prompt above to generate detailed astronomical descriptions and sky simulations.</p>
+                        <div class="example-prompts">
+                            <h4>Try these examples:</h4>
+                            <ul>
+                                <li>"Show me a clear night sky in winter with visible planets"</li>
+                                <li>"Describe the summer sky with the Milky Way visible"</li>
+                                <li>"What would I see looking at Jupiter through a telescope?"</li>
+                                <li>"Show me a meteor shower on a dark night"</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <footer class="footer">
+            <p>&copy; 2025 AI Astronomy Sky Simulation | Powered by Google Gemini AI</p>
+        </footer>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const promptInput = document.getElementById('promptInput');
+            const generateBtn = document.getElementById('generateBtn');
+            const outputContainer = document.getElementById('outputContainer');
+            const btnText = document.querySelector('.btn-text');
+            const btnLoading = document.querySelector('.btn-loading');
+
+            generateBtn.addEventListener('click', generateSky);
+            promptInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    generateSky();
+                }
+            });
+
+            async function generateSky() {
+                const prompt = promptInput.value.trim();
+                const generateImage = document.getElementById('generateImageCheck').checked;
+                
+                if (!prompt) {
+                    showError('Please enter a prompt to generate a sky simulation.');
+                    return;
+                }
+
+                // Update button state
+                generateBtn.disabled = true;
+                btnText.style.display = 'none';
+                btnLoading.style.display = 'inline';
+
+                try {
+                    const response = await fetch('/generate', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({ 
+                            prompt: prompt,
+                            generateImage: generateImage
+                        })
+                    });
+
+                    const data = await response.json();
+
+                    if (data.success) {
+                        displayResult(data.result, data.prompt, data.imageUrl, data.hasImage, data.imagePrompt, data.imageError);
+                    } else {
+                        showError(data.error || 'Failed to generate sky simulation');
+                    }
+                } catch (error) {
+                    console.error('Error:', error);
+                    showError('Network error. Please check your connection and try again.');
+                } finally {
+                    // Reset button state
+                    generateBtn.disabled = false;
+                    btnText.style.display = 'inline';
+                    btnLoading.style.display = 'none';
+                }
+            }
+
+            function displayResult(result, originalPrompt, imageUrl = null, hasImage = false, imagePrompt = null, imageError = null) {
+                let imageSection = '';
+                
+                if (hasImage && imageUrl) {
+                    // Display the actual generated image
+                    imageSection = `
+                        <div class="image-section">
+                            <h4>🖼️ Generated Astronomy Image</h4>
+                            <div class="generated-image-container">
+                                <img src="${imageUrl}" alt="Generated astronomy scene" class="generated-image" />
+                                <div class="image-info">
+                                    <p class="image-description">✨ AI-generated image based on your prompt</p>
+                                    <button class="download-image-btn" onclick="downloadImage('${imageUrl}', '${originalPrompt}')">
+                                        💾 Download Image
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                } else if (imagePrompt && !hasImage) {
+                    // Show image prompt if image generation failed or wasn't requested
+                    let errorMessage = imageError ? `<p class="image-error">⚠️ Image generation failed: ${imageError}</p>` : '';
+                    imageSection = `
+                        <div class="image-section">
+                            <h4>🎨 AI Image Generation Prompt</h4>
+                            ${errorMessage}
+                            <div class="image-prompt-container">
+                                <p class="image-prompt-text">${imagePrompt}</p>
+                                <div class="image-tools">
+                                    <p class="image-tools-info">💡 Copy this prompt and use it with AI image generators like:</p>
+                                    <div class="ai-tools-list">
+                                        <a href="https://www.midjourney.com" target="_blank" class="ai-tool-link">Midjourney</a>
+                                        <a href="https://openai.com/dall-e-2" target="_blank" class="ai-tool-link">DALL-E</a>
+                                        <a href="https://stability.ai/stablediffusion" target="_blank" class="ai-tool-link">Stable Diffusion</a>
+                                        <a href="https://firefly.adobe.com" target="_blank" class="ai-tool-link">Adobe Firefly</a>
+                                    </div>
+                                    <button class="copy-prompt-btn" onclick="copyImagePrompt('${imagePrompt.replace(/'/g, "\\'")}')">
+                                        📋 Copy Image Prompt
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }
+                
+                const resultHTML = `
+                    <div class="result-container">
+                        <div class="result-header">
+                            <h3>🌟 Generated Sky Simulation</h3>
+                            <p class="original-prompt"><strong>Your prompt:</strong> "${originalPrompt}"</p>
+                        </div>
+                        <div class="result-content">
+                            ${formatResult(result)}
+                        </div>
+                        ${imageSection}
+                        <button class="new-simulation-btn" onclick="newSimulation()">Generate New Simulation</button>
+                    </div>
+                `;
+                outputContainer.innerHTML = resultHTML;
+                outputContainer.scrollIntoView({ behavior: 'smooth' });
+            }
+
+            function formatResult(text) {
+                // Convert the text to HTML with better formatting
+                return text
+                    .split('\n\n')
+                    .map(paragraph => {
+                        if (paragraph.trim()) {
+                            // Check if it's a header (starts with number or contains colon)
+                            if (paragraph.match(/^\d+\./) || paragraph.includes(':')) {
+                                return `<h4>${paragraph.trim()}</h4>`;
+                            }
+                            return `<p>${paragraph.trim()}</p>`;
+                        }
+                        return '';
+                    })
+                    .join('');
+            }
+
+            function showError(message) {
+                const errorHTML = `
+                    <div class="error-container">
+                        <h3>⚠️ Error</h3>
+                        <p>${message}</p>
+                        <button class="retry-btn" onclick="newSimulation()">Try Again</button>
+                    </div>
+                `;
+                outputContainer.innerHTML = errorHTML;
+            }
+
+            // Global function for new simulation button
+            window.newSimulation = function() {
+                outputContainer.innerHTML = `
+                    <div class="welcome-message">
+                        <h3>🌌 Welcome to AI Sky Simulation</h3>
+                        <p>Enter a prompt above to generate detailed astronomical descriptions and sky simulations.</p>
+                        <div class="example-prompts">
+                            <h4>Try these examples:</h4>
+                            <ul>
+                                <li>"Show me a clear night sky in winter with visible planets"</li>
+                                <li>"Describe the summer sky with the Milky Way visible"</li>
+                                <li>"What would I see looking at Jupiter through a telescope?"</li>
+                                <li>"Show me a meteor shower on a dark night"</li>
+                            </ul>
+                        </div>
+                    </div>
+                `;
+                promptInput.value = '';
+                document.getElementById('generateImageCheck').checked = false;
+                promptInput.focus();
+            };
+
+            // Global function to copy image prompt
+            window.copyImagePrompt = function(promptText) {
+                navigator.clipboard.writeText(promptText).then(function() {
+                    // Show success feedback
+                    const btn = event.target;
+                    const originalText = btn.innerHTML;
+                    btn.innerHTML = '✅ Copied!';
+                    btn.style.background = '#4ade80';
+                    
+                    setTimeout(() => {
+                        btn.innerHTML = originalText;
+                        btn.style.background = '';
+                    }, 2000);
+                }).catch(function(err) {
+                    console.error('Failed to copy text: ', err);
+                    alert('Failed to copy to clipboard. Please copy manually.');
+                });
+            };
+
+            // Global function to download image
+            window.downloadImage = function(imageUrl, promptText) {
+                const link = document.createElement('a');
+                link.href = imageUrl;
+                link.download = `astronomy_sky_${Date.now()}.jpg`;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+            };
+        });
+    </script>
+</body>
+</html>
